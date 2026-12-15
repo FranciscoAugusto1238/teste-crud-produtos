@@ -17,11 +17,17 @@ Com o PostgreSQL instalado, na raiz do projeto:
 psql -U postgres -f banco.sql
 ```
 
-O script cria o banco `produtos_db` e a tabela `produtos` do zero.
+O script cria o banco `produtos_db`, a tabela `produtos` e a tabela de auditoria `produtos_aud` do zero.
+
+**Padrão:** chaves primárias começam com `seq_` (`produtos.seq_id`, `produtos_aud.seq_aud`).
+
+**Auditoria:** uma trigger no banco grava em `produtos_aud` toda inclusão, alteração e exclusão
+de produto (operação `I`/`U`/`D`, valores antes e depois, data e usuário). Para consultar:
+`SELECT * FROM produtos_aud ORDER BY seq_aud DESC;`
 
 **Pelo pgAdmin** (o `\connect` só funciona no `psql`, então em duas etapas):
 1. Clique com o botão direito em *Databases* > *Create* > *Database*, nome `produtos_db`.
-2. Selecione `produtos_db`, abra o *Query Tool* e rode apenas o bloco `CREATE TABLE produtos (...)` do `banco.sql`.
+2. Selecione `produtos_db`, abra o *Query Tool* e rode o restante do `banco.sql` (da `CREATE TABLE produtos` em diante, incluindo a auditoria).
 
 ## 2. Configurar a conexão
 
