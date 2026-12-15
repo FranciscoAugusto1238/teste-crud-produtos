@@ -19,6 +19,10 @@ psql -U postgres -f banco.sql
 
 O script cria o banco `produtos_db` e a tabela `produtos` do zero.
 
+**Pelo pgAdmin** (o `\connect` só funciona no `psql`, então em duas etapas):
+1. Clique com o botão direito em *Databases* > *Create* > *Database*, nome `produtos_db`.
+2. Selecione `produtos_db`, abra o *Query Tool* e rode apenas o bloco `CREATE TABLE produtos (...)` do `banco.sql`.
+
 ## 2. Configurar a conexão
 
 ```bash
