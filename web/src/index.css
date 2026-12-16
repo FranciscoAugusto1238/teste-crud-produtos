@@ -2,7 +2,8 @@
 body {
   margin: 0;
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
-  background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%);
-  color: #1e293b;
+  background: #f3f4f6;
+  color: #1f2933;
+  font-size: 15px;
   min-height: 100vh;
 }

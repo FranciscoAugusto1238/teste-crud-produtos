@@ -12,7 +12,9 @@ async function requisicao(caminho, opcoes) {
   }
   const dados = await resposta.json().catch(() => null)
   if (!resposta.ok) {
-    throw new Error(mensagemDeErro(dados))
+    const erro = new Error(mensagemDeErro(dados))
+    erro.status = resposta.status
+    throw erro
   }
   return dados
 }

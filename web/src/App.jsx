@@ -42,84 +42,113 @@ export default function App() {
       setEditando(null)
       await carregar(busca)
     } catch (e) {
+      // Conflito (409): recarrega a lista para a próxima edição já usar os dados atuais
+      if (e.status === 409) await carregar(busca)
       setErro(e.message)
     } finally {
       setSalvando(false)
     }
   }
 
+  const ativos = produtos.filter((p) => p.ativo).length
+
   return (
-    <main className="container">
+    <div className="pagina">
       <header className="topo">
-        <div>
-          <h1>Produtos</h1>
-          <p>Cadastro e consulta de produtos</p>
+        <div className="miolo">
+          <h1>Cadastro de Produtos</h1>
         </div>
-        <button className="primario" onClick={() => setEditando({})}>
-          + Novo produto
-        </button>
       </header>
 
-      {erro && <div className="erro">⚠ {erro}</div>}
+      <main className="miolo conteudo">
+        {erro && !editando && (
+          <div className="erro" role="alert">
+            <span>{erro}</span>
+            <button className="fechar" onClick={() => setErro('')} aria-label="Fechar aviso">×</button>
+          </div>
+        )}
+
+        <div className="barra">
+          <input
+            className="busca"
+            type="search"
+            placeholder="Buscar por nome"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+          />
+          <button className="primario" onClick={() => setEditando({})}>
+            Novo produto
+          </button>
+        </div>
+
+        <div className="painel">
+          {carregando ? (
+            <div className="aviso" role="status">
+              <div className="spinner" />
+              Carregando...
+            </div>
+          ) : produtos.length === 0 ? (
+            <div className="aviso">
+              {busca ? `Nenhum produto encontrado para "${busca}".` : 'Nenhum produto cadastrado.'}
+            </div>
+          ) : (
+            <div className="tabela-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Código</th>
+                    <th>Nome</th>
+                    <th className="dir">Preço</th>
+                    <th>Situação</th>
+                    <th>Cadastro</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {produtos.map((p) => (
+                    <tr key={p.id}>
+                      <td className="id">{p.id}</td>
+                      <td>{p.nome}</td>
+                      <td className="dir num">{moeda(p.preco)}</td>
+                      <td>
+                        <span className={p.ativo ? 'situacao ativo' : 'situacao inativo'}>
+                          {p.ativo ? 'Ativo' : 'Inativo'}
+                        </span>
+                      </td>
+                      <td className="data">{data(p.data_cadastro)}</td>
+                      <td className="dir">
+                        <button className="link" onClick={() => setEditando(p)}>
+                          Editar
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {!carregando && produtos.length > 0 && (
+          <p className="rodape">
+            {produtos.length} {produtos.length === 1 ? 'produto' : 'produtos'} · {ativos} ativos ·{' '}
+            {produtos.length - ativos} inativos
+          </p>
+        )}
+      </main>
 
       {editando && (
-        <ProdutoForm
-          key={editando.id ?? 'novo'}
-          produto={editando.id ? editando : null}
-          salvando={salvando}
-          onSalvar={salvar}
-          onCancelar={() => setEditando(null)}
-        />
+        <div className="fundo" onMouseDown={(e) => e.target === e.currentTarget && setEditando(null)}>
+          <ProdutoForm
+            key={editando.id ?? 'novo'}
+            produto={editando.id ? editando : null}
+            salvando={salvando}
+            erro={erro}
+            onSalvar={salvar}
+            onCancelar={() => { setErro(''); setEditando(null) }}
+          />
+        </div>
       )}
-
-      <div className="card">
-        <input
-          className="busca"
-          type="search"
-          placeholder="🔍 Buscar por nome..."
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-        />
-
-        {carregando ? (
-          <p className="aviso">Carregando...</p>
-        ) : produtos.length === 0 ? (
-          <p className="aviso">Nenhum produto encontrado.</p>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Nome</th>
-                <th>Preço</th>
-                <th>Status</th>
-                <th>Cadastro</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {produtos.map((p) => (
-                <tr key={p.id}>
-                  <td>{p.id}</td>
-                  <td>{p.nome}</td>
-                  <td>{moeda(p.preco)}</td>
-                  <td>
-                    <span className={p.ativo ? 'tag ativo' : 'tag inativo'}>
-                      {p.ativo ? 'Ativo' : 'Inativo'}
-                    </span>
-                  </td>
-                  <td>{data(p.data_cadastro)}</td>
-                  <td>
-                    <button className="secundario" onClick={() => setEditando(p)}>
-                      Editar
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-    </main>
+    </div>
   )
 }
