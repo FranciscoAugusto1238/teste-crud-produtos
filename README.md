@@ -19,11 +19,17 @@ psql -U postgres -f banco.sql
 
 O script cria o banco `produtos_db`, a tabela `produtos` e a tabela de auditoria `produtos_aud` do zero.
 
+> **Atenção:** o script começa com `DROP DATABASE IF EXISTS produtos_db`. Rodá-lo de novo apaga os dados existentes.
+
 **Padrão:** chaves primárias começam com `seq_` (`produtos.seq_id`, `produtos_aud.seq_aud`).
 
 **Auditoria:** uma trigger no banco grava em `produtos_aud` toda inclusão, alteração e exclusão
-de produto (operação `I`/`U`/`D`, valores antes e depois, data e usuário). Para consultar:
+de produto (operação `I`/`U`/`D`, valores antes e depois, versão, data e `seq_usuario`). Para consultar:
 `SELECT * FROM produtos_aud ORDER BY seq_aud DESC;`
+O `seq_usuario` fica vazio por enquanto, pois ainda não há login; a trigger lê a variável de sessão `app.seq_usuario`.
+
+**Regras no banco:** o nome do produto é único (sem diferenciar maiúsculas e minúsculas) e a coluna `versao`
+começa em 1 e sobe a cada alteração.
 
 **Pelo pgAdmin** (o `\connect` só funciona no `psql`, então em duas etapas):
 1. Clique com o botão direito em *Databases* > *Create* > *Database*, nome `produtos_db`.
@@ -56,7 +62,28 @@ API em http://localhost:8000 (documentação em `/docs`).
 | POST /produtos       | Inclui produto (`nome`, `preco`, `ativo`)    |
 | PUT /produtos/{id}   | Altera produto (404 se não existir)          |
 
-Testes: `pytest` dentro da pasta `api`.
+Respostas em JSON. Erros devolvem `{"detail": "..."}`:
+
+| Status | Quando                                                                            |
+|--------|-----------------------------------------------------------------------------------|
+| 404    | `PUT` com id que não existe                                                       |
+| 409    | nome já existe, ou `versao` enviada no `PUT` está desatualizada (outra pessoa alterou) |
+| 422    | nome vazio, preço menor ou igual a 0, ou acima de 99.999.999,99                   |
+
+**Controle de versão na edição:** a API devolve `versao` em cada produto. A tela a envia de volta no `PUT`,
+e a alteração só é feita se a versão ainda for a atual (evita que uma edição sobrescreva a de outra pessoa).
+O campo é opcional: sem `versao`, a alteração é feita sem essa conferência.
+
+### Testes
+
+Com o venv ativo e o banco já criado (os testes usam o banco real configurado no `.env`):
+
+```bash
+cd api
+pytest
+```
+
+Cada teste cria o próprio produto e o remove no final, junto com a auditoria dele, então seus dados não são afetados.
 
 ## 4. Rodar o front
 
